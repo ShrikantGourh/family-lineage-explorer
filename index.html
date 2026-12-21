@@ -6,13 +6,13 @@ body.dark{--bg:#111c18;--card:#1c2b25;--ink:#eef4ef;--sub:#a9bcb1;--line:#2e443a
 header,.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px}header h1{font:700 20px Georgia,serif;margin:0 auto 0 0}
 button,select,input,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:9px;padding:8px 11px;min-height:42px}
 button{cursor:pointer}button.main{background:var(--leaf);color:var(--bg);border-color:var(--leaf)}
-#wrap{overflow:auto;height:65dvh;border-block:1px solid var(--line)}svg{display:block;margin:auto;font-family:Georgia,serif}
+#wrap{overflow:hidden;height:65dvh;min-height:420px;border-block:1px solid var(--line);touch-action:none}svg{display:block;width:100%;height:100%;font-family:Georgia,serif}.edge{pointer-events:none}.node{cursor:grab;touch-action:none}.node:active{cursor:grabbing}
 .node{cursor:pointer}.box{fill:var(--card);stroke:var(--line);stroke-width:1.5}.sel .box{stroke:var(--gold);stroke-width:3.5}
 #info{margin:10px;padding:14px;background:var(--card);border-radius:14px;white-space:pre-line}#info h2{margin:0;font-family:Georgia,serif}
 dialog{width:min(480px,94vw);background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px}label{display:grid;gap:3px;margin:8px 0;font-size:12px;color:var(--sub)}
 </style></head><body>
 <header><h1 id="head"></h1><button id="lang">हिन्दी</button><button id="theme">Theme</button></header>
-<div class="bar"><select id="focus" aria-label="View from"></select><button class="main" id="add">Add member</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="exp">Export</button><button id="imp">Import</button><input type="file" id="file" accept=".json" hidden></div>
+<div class="bar"><select id="focus" aria-label="View from"></select><button class="main" id="add">Add member</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="spreadLess" aria-label="Reduce node spacing">Tighter</button><button id="spreadMore" aria-label="Increase node spacing">Spread</button><button id="nodeLess" aria-label="Smaller nodes">Node −</button><button id="nodeMore" aria-label="Larger nodes">Node +</button><button id="exp">Export</button><button id="imp">Import</button><input type="file" id="file" accept=".json" hidden></div>
 <div id="wrap"><svg id="svg" aria-label="Family tree"></svg></div><div id="info"></div>
 <dialog id="dlg"><form id="form">
 <label>Full name / पूरा नाम<input name="name" required></label>
@@ -24,10 +24,11 @@ dialog{width:min(480px,94vw);background:var(--card);color:var(--ink);border:1px 
 <label>Occupation<input name="occupation"></label><label>Location<input name="location"></label>
 <label>About<textarea name="about"></textarea></label><label>Photo (under 1.5 MB)<input type="file" id="photo" accept="image/*"></label>
 <div class="bar"><button class="main">Save member</button><button type="button" id="cancel">Cancel</button></div></form></dialog>
+<script src="https://cdn.jsdelivr.net/npm/d3@7/dist/d3.min.js"></script>
 <script>
 const $=i=>document.getElementById(i),F=$('form').elements,KEY='family-lineage-v1';
 const REL={self:['Starting person','मुख्य सदस्य',0],parent:['Parent','माता / पिता',-1],child:['Child','बेटा / बेटी',1],spouse:['Spouse','जीवनसाथी',0],sibling:['Sibling','भाई / बहन',0],grandparent:['Grandparent','दादा-दादी / नाना-नानी',-2],other:['Relative','रिश्तेदार',0]};
-let list=[],focus,sel,editing,photo='',lang='en',zoom=1;
+let list=[],focus,sel,editing,photo='',lang='en',zoom=1,spacing=210,nodeScale=1,simulation=null,zoomBehavior=null,graphLayer=null;
 const get=i=>list.find(m=>m.id===i),rel=m=>(lang==='hi'?m.hirel:m.enrel)||(REL[m.relation]||REL.other)[lang==='hi'?1:0];
 const uid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function load(d){const l=(d&&Array.isArray(d.members)?d.members:[]).filter(m=>m&&/^[\w-]+$/.test(m.id)&&m.name);if(!l.length)return false;
@@ -38,32 +39,66 @@ function save(){list.forEach(m=>m.links=list.filter(o=>connections(o).includes(m
 function el(t,a,p,text){const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in a)e.setAttribute(k,a[k]);if(text!=null)e.textContent=text;p.appendChild(e);return e}
 const cut=(s,n)=>s.length>n?s.slice(0,n-1)+'…':s;
 function draw(){
- const svg=$('svg');svg.innerHTML='';const level={},edges=[];
- const delta=m=>(REL[m.relation]||REL.other)[2],queue=[focus];level[focus]=0;
- while(queue.length){const current=queue.shift();list.forEach(m=>connections(m).forEach(target=>{
-  let other,step;if(m.id===current){other=target;step=-delta(m)}else if(target===current){other=m.id;step=delta(m)}else return;
-  if(!get(other))return;const next=level[current]+step;if(!(other in level)){level[other]=next;queue.push(other)}
-  const key=[m.id,target].sort().join('|');if(!edges.some(x=>x.key===key))edges.push({key,member:m.id,target,relation:m.relation,label:rel(m)});
- }))}
- const rows=[...new Set(Object.values(level))].sort((a,b)=>a-b).map(l=>list.filter(m=>level[m.id]===l));
- const W=Math.max(440,Math.max(...rows.map(r=>r.length))*205+60),H=Math.max(560,rows.length*245),pos={};
- rows.forEach((row,i)=>{const near=m=>{const x=connections(m).map(id=>pos[id]?.x).filter(x=>x!=null);return x.length?x.reduce((a,b)=>a+b)/x.length:W/2};
-  const out=[],add=m=>{if(out.includes(m))return;out.push(m);row.filter(o=>(o.relation==='spouse'&&connections(o).includes(m.id))||(m.relation==='spouse'&&connections(m).includes(o.id))).forEach(add)};
-  [...row].sort((a,b)=>near(a)-near(b)).forEach(add);out.forEach((m,j)=>pos[m.id]={x:W/2+(j-(out.length-1)/2)*205,y:120+i*245})});
- svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.style.width=W*zoom+'px';svg.style.height=H*zoom+'px';
- const defs=el('defs',{},svg),marker=el('marker',{id:'edgeArrow',viewBox:'0 0 10 10',refX:8,refY:5,markerWidth:5,markerHeight:5,orient:'auto-start-reverse'},defs);el('path',{d:'M 0 0 L 10 5 L 0 10 z',fill:'var(--bark)'},marker);
- edges.forEach(edge=>{const a=pos[edge.target],b=pos[edge.member];if(!a||!b)return;const spouse=edge.relation==='spouse',sibling=edge.relation==='sibling';let d,mx,my;
-  if(spouse&&a.y===b.y){d='M '+(a.x+78)+' '+a.y+' L '+(b.x-78)+' '+b.y;mx=(a.x+b.x)/2;my=a.y-12}
-  else{const parent=edge.relation==='parent'?b:a,child=edge.relation==='parent'?a:b;const x1=parent.x,y1=parent.y+89,x2=child.x,y2=child.y-89,mid=(y1+y2)/2;d='M '+x1+' '+y1+' C '+x1+' '+mid+' '+x2+' '+mid+' '+x2+' '+y2;mx=(x1+x2)/2;my=mid-8;if(sibling){d='M '+a.x+' '+a.y+' Q '+mx+' '+(my+25)+' '+b.x+' '+b.y}}
-  el('path',{d,fill:'none',stroke:spouse?'var(--gold)':'var(--bark)','stroke-width':spouse?3:2.5,'stroke-dasharray':sibling?'6 5':'none','marker-end':spouse?'none':'url(#edgeArrow)'},svg);
-  const label=spouse?'spouse':sibling?'sibling':edge.label||edge.relation;const width=Math.max(54,Math.min(130,label.length*6.5+16));el('rect',{x:mx-width/2,y:my-13,width,height:23,rx:11,fill:'var(--card)',stroke:'var(--line)','stroke-width':1},svg);el('text',{x:mx,y:my+3,'text-anchor':'middle','font-size':11,fill:'var(--sub)'},svg,label);
+ const svg=d3.select('#svg');svg.selectAll('*').remove();
+ const W=Math.max(900,$('wrap').clientWidth||900),H=Math.max(560,$('wrap').clientHeight||560);
+ svg.attr('viewBox',[0,0,W,H]).style('width','100%').style('height','100%');
+ const level={};level[focus]=0;const q=[focus];
+ while(q.length){const id=q.shift(),m=get(id);if(!m)continue;
+  list.forEach(o=>{let other=null,step=0;if(connections(o).includes(id)){other=o.id;step=(REL[o.relation]||REL.other)[2]}else if(connections(m).includes(o.id)){other=o.id;step=-(REL[m.relation]||REL.other)[2]}
+   if(other&&!Object.prototype.hasOwnProperty.call(level,other)){level[other]=level[id]+step;q.push(other)}
+  });
+ }
+ const nodes=list.filter(m=>Object.prototype.hasOwnProperty.call(level,m.id)).map(m=>({id:m.id,data:m,gen:level[m.id]}));
+ const links=[];
+ nodes.forEach(m=>connections(m.data).forEach(id=>{if(!nodes.some(n=>n.id===id))return;
+  const r=m.data.relation;let source=m.id,target=id;
+  if(r==='child'||r==='grandparent') {source=id;target=m.id}
+  links.push({id:m.id+'-'+id,source,target,relation:r,label:rel(m.data),spouse:r==='spouse',sibling:r==='sibling'});
+ }));
+ const layer=svg.append('g').attr('class','graph-layer');
+ const linkG=layer.append('g').attr('class','links');
+ const nodeG=layer.append('g').attr('class','nodes');
+ const link=linkG.selectAll('g').data(links,d=>d.id).join('g').attr('class','edge');
+ link.append('path').attr('fill','none').attr('stroke',d=>d.spouse?'var(--gold)':'var(--bark)').attr('stroke-width',d=>d.spouse?3:2.5).attr('stroke-dasharray',d=>d.sibling?'6 5':null);
+ link.append('rect').attr('rx',10).attr('height',21).attr('fill','var(--card)').attr('stroke','var(--line)');
+ link.append('text').attr('text-anchor','middle').attr('font-size',11).attr('fill','var(--sub)').text(d=>d.spouse?'spouse':d.sibling?'sibling':d.label);
+ const cardW=152*nodeScale,cardH=176*nodeScale;
+ const node=nodeG.selectAll('g').data(nodes,d=>d.id).join('g').attr('class',d=>'node'+(d.id===sel?' sel':'')).style('cursor','grab');
+ node.append('rect').attr('class','box').attr('x',-cardW/2).attr('y',-cardH/2).attr('width',cardW).attr('height',cardH).attr('rx',18*nodeScale);
+ node.each(function(d){
+  const g=d3.select(this),m=d.data,ring=/^Female/.test(m.gender)?'#c0668a':/^Male/.test(m.gender)?'#4a7fb0':'var(--leaf)',r=42*nodeScale,cy=-30*nodeScale;
+  if(m.photo){g.append('image').attr('href',m.photo).attr('x',-r).attr('y',cy-r).attr('width',r*2).attr('height',r*2).attr('preserveAspectRatio','xMidYMid slice').attr('clip-path','circle('+r+'px at '+r+'px '+r+'px)')}
+  else g.append('text').attr('y',cy+10*nodeScale).attr('text-anchor','middle').attr('font-size',34*nodeScale).attr('fill',ring).text(m.name[0].toUpperCase());
+  g.append('circle').attr('cy',cy).attr('r',r+2).attr('fill','none').attr('stroke',ring).attr('stroke-width',3);
+  g.append('text').attr('y',38*nodeScale).attr('text-anchor','middle').attr('font-size',15*nodeScale).attr('fill','var(--ink)').attr('font-weight',700).text(cut(m.name,17));
+  g.append('text').attr('y',58*nodeScale).attr('text-anchor','middle').attr('font-size',12*nodeScale).attr('fill','var(--sub)').text(cut(rel(m),22));
+  if(m.dob)g.append('text').attr('y',76*nodeScale).attr('text-anchor','middle').attr('font-size',11*nodeScale).attr('fill','var(--sub)').text(m.dob.slice(0,4));
  });
- list.forEach(m=>{const p=pos[m.id];if(!p)return;const g=el('g',{class:'node'+(m.id===sel?' sel':''),transform:'translate('+p.x+' '+p.y+')',tabindex:0},svg),ring=/^Female/.test(m.gender)?'#c0668a':/^Male/.test(m.gender)?'#4a7fb0':'var(--leaf)';
-  el('rect',{class:'box',x:-76,y:-88,width:152,height:176,rx:18},g);const defs=el('defs',{},g),clip=el('clipPath',{id:'c'+m.id},defs);el('circle',{cy:-30,r:42},clip);el('circle',{cy:-30,r:44,fill:'none',stroke:ring,'stroke-width':3},g);
-  if(m.photo)el('image',{href:m.photo,x:-42,y:-72,width:84,height:84,preserveAspectRatio:'xMidYMid slice','clip-path':'url(#c'+m.id+')'},g);else el('text',{y:-18,'text-anchor':'middle','font-size':34,fill:ring},g,m.name[0].toUpperCase());
-  [[cut(m.name,17),38,15,'var(--ink)'],[cut(rel(m),22),58,12,'var(--sub)'],[m.dob?m.dob.slice(0,4):'',76,11,'var(--sub)']].forEach(([t,y,z,f])=>el('text',{y,'text-anchor':'middle','font-size':z,fill:f},g,t));
-  g.onclick=()=>{sel=m.id;render()};g.onkeydown=e=>{if(e.key==='Enter')g.onclick()}
- });
+ node.on('click',(event,d)=>{if(event.defaultPrevented)return;sel=d.id;render()});
+ const drag=d3.drag().on('start',(event,d)=>{if(!event.active)simulation.alphaTarget(.25).restart();d.fx=d.x;d.fy=d.y;d3.select(event.sourceEvent.currentTarget).style('cursor','grabbing')})
+  .on('drag',(event,d)=>{d.fx=event.x;d.fy=event.y})
+  .on('end',(event,d)=>{if(!event.active)simulation.alphaTarget(0);d.fx=null;d.fy=null;d3.select(event.sourceEvent.currentTarget).style('cursor','grab')});
+ node.call(drag);
+ if(simulation)simulation.stop();
+ const genExtent=d3.extent(nodes,d=>d.gen),genMid=(genExtent[0]+genExtent[1])/2;
+ nodes.forEach(n=>{const old=window.familyNodePositions&&window.familyNodePositions[n.id];if(old){n.x=old.x;n.y=old.y}else{n.x=W/2+(Math.random()-.5)*spacing*2;n.y=H/2+(n.gen-genMid)*spacing}});
+ simulation=d3.forceSimulation(nodes)
+  .force('link',d3.forceLink(links).id(d=>d.id).distance(spacing).strength(.75))
+  .force('charge',d3.forceManyBody().strength(-spacing*2.2))
+  .force('collide',d3.forceCollide(Math.max(cardW,cardH)*.58))
+  .force('x',d3.forceX(W/2).strength(.035))
+  .force('y',d3.forceY(d=>H/2+(d.gen-genMid)*spacing).strength(.32))
+  .on('tick',()=>{
+   link.select('path').attr('d',d=>{const sx=d.source.x,sy=d.source.y,tx=d.target.x,ty=d.target.y;return 'M'+sx+','+sy+' L'+tx+','+ty});
+   link.each(function(d){const x=(d.source.x+d.target.x)/2,y=(d.source.y+d.target.y)/2-9,w=Math.max(54,Math.min(150,(d.label||d.relation).length*6.4+18));d3.select(this).select('rect').attr('x',x-w/2).attr('y',y-12).attr('width',w);d3.select(this).select('text').attr('x',x).attr('y',y+3)});
+   node.attr('transform',d=>'translate('+d.x+','+d.y+')');
+   window.familyNodePositions={};nodes.forEach(n=>window.familyNodePositions[n.id]={x:n.x,y:n.y});
+  });
+ zoomBehavior=d3.zoom().scaleExtent([.25,3]).on('zoom',event=>layer.attr('transform',event.transform));
+ svg.call(zoomBehavior).on('dblclick.zoom',null);
+ svg.call(zoomBehavior.transform,d3.zoomIdentity);
+ window.familyZoomIn=()=>svg.transition().duration(180).call(zoomBehavior.scaleBy,1.2);
+ window.familyZoomOut=()=>svg.transition().duration(180).call(zoomBehavior.scaleBy,.83);
 }
 function info(){const m=get(sel),box=$('info');box.innerHTML='';const h=document.createElement('h2');h.textContent=m.name;box.append(h,[rel(m),m.dob,m.contact,[m.occupation||m.extra,m.location].filter(Boolean).join(', '),m.about].filter(Boolean).join('\n'));
  const bar=document.createElement('div');bar.className='bar';
@@ -81,7 +116,7 @@ $('photo').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>1572864
 $('add').onclick=()=>open();$('cancel').onclick=()=>$('dlg').close();$('focus').onchange=e=>{focus=sel=e.target.value;render()};
 $('lang').onclick=()=>{lang=lang==='en'?'hi':'en';$('lang').textContent=lang==='en'?'हिन्दी':'English';render()};
 $('theme').onclick=()=>{document.body.classList.toggle('dark');save()};
-$('plus').onclick=()=>{zoom=Math.min(2,zoom+.15);draw()};$('minus').onclick=()=>{zoom=Math.max(.4,zoom-.15);draw()};
+$('plus').onclick=()=>window.familyZoomIn&&window.familyZoomIn();$('minus').onclick=()=>window.familyZoomOut&&window.familyZoomOut();$('spreadMore').onclick=()=>{spacing=Math.min(420,spacing+30);draw()};$('spreadLess').onclick=()=>{spacing=Math.max(110,spacing-30);draw()};$('nodeMore').onclick=()=>{nodeScale=Math.min(1.5,nodeScale+.1);draw()};$('nodeLess').onclick=()=>{nodeScale=Math.max(.65,nodeScale-.1);draw()};
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({members:list,focus},null,2)],{type:'application/json'}));a.download='family-lineage.json';a.click()};
 $('imp').onclick=()=>$('file').click();
 $('file').onchange=e=>{const f=e.target.files[0];if(!f)return;f.text().then(t=>{if(!load(JSON.parse(t)))throw 0;render()}).catch(()=>alert('Invalid family JSON file'));e.target.value=''};
