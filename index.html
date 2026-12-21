@@ -43,7 +43,18 @@
   .charthead button{min-width:36px}
 }
 
-</style></head><body><div class="app"><aside class="side" id="side"><div class="sidebrand"><div class="brand">✧ Family Lineage <div class="muted">Your family, connected</div></div><button type="button" id="sideClose" aria-label="Close sidebar" title="Close sidebar">‹</button></div><div class="field"><label>VIEW FROM / इस सदस्य से देखें</label><select id="focus"></select></div><div class="actions"><button class="primary" id="add">＋ Add member</button><button id="edit">Edit selected</button></div><div class="field"><label>LAYOUT</label><select id="layout"><option value="radial">Radial lineage</option><option value="tree" selected>Family tree</option></select></div><div class="field"><label>RELATIONSHIP LANGUAGE</label><select id="language"><option value="en">English</option><option value="hi">हिन्दी</option></select></div><div class="field"><label>FAMILY DATA</label><div class="actions"><button id="export">Export JSON</button><button id="import">Import JSON</button><input hidden type="file" id="file" accept="application/json"></div></div><p class="hint">Select a person to inspect their details. Add parents, children, siblings or spouses and connect them to an existing member. Photos and family data are saved in this browser. Export a backup before changing devices.</p><div class="muted" style="margin-top:auto">Private by default · Stored on this device</div></aside><button id="sideArrow" type="button" aria-label="Hide sidebar" title="Hide sidebar">‹</button><main class="main"><header class="top"><button id="toggle">☰</button><h1 id="heading">Family overview</h1><span class="grow"></span><button id="theme">☾ Dark</button></header><section class="content"><div class="card"><div class="charthead"><b id="charttitle">Family tree</b><span class="grow"></span><button id="minus">−</button><button id="plus">＋</button><button id="reset">Reset</button></div><div class="chartwrap" id="wrap"><svg id="chart" viewBox="0 0 900 700" aria-label="Interactive family lineage chart"></svg></div></div><aside class="card profile" id="profile"><p class="muted">Add your first family member to begin.</p></aside></section></main></div>
+ 
+:root{--family-card:#fffaf0;--family-border:#c8a66a;--family-photo-bg:#efe2c8;--family-ink:#34291d;--family-muted:#806b50}
+body.dark{--family-card:#202a35;--family-border:#b68a42;--family-photo-bg:#34404b;--family-ink:#f5e9d2;--family-muted:#c4ad86}
+.chartwrap{background:radial-gradient(ellipse at 50% 35%,#fff9e9 0%,#f1e4c7 68%,#e4d2ad 100%);position:relative;overflow:auto}
+body.dark .chartwrap{background:radial-gradient(ellipse at 50% 35%,#26313b 0%,#1b2730 70%,#131d26 100%)}
+.chartwrap:before{content:"";position:absolute;inset:12px;border:1px solid #b68a4266;border-radius:12px;pointer-events:none}
+.chartwrap svg{min-width:900px;min-height:100%;touch-action:pan-x pan-y}
+.node.family-node rect{filter:drop-shadow(0 3px 4px #3d2d171f)}
+.node.family-node{cursor:pointer}
+.node.family-node.sel rect{stroke:#159b91}
+@media(max-width:650px){.chartwrap{overflow:auto}.chartwrap svg{width:1000px;max-width:none;height:100%;min-height:100%}}
+</style></head><body><div class="app"><aside class="side" id="side"><div class="sidebrand"><div class="brand">✧ Family Lineage <div class="muted">Your family, connected</div></div><button type="button" id="sideClose" aria-label="Close sidebar" title="Close sidebar">‹</button></div><div class="field"><label>VIEW FROM / इस सदस्य से देखें</label><select id="focus"></select></div><div class="actions"><button class="primary" id="add">＋ Add member</button><button id="edit">Edit selected</button></div><div class="field"><label>FAMILY TREE STYLE / वंश वृक्ष शैली</label><div class="hint">Classic branching family tree</div></div><div class="field"><label>RELATIONSHIP LANGUAGE</label><select id="language"><option value="en">English</option><option value="hi">हिन्दी</option></select></div><div class="field"><label>FAMILY DATA</label><div class="actions"><button id="export">Export JSON</button><button id="import">Import JSON</button><input hidden type="file" id="file" accept="application/json"></div></div><p class="hint">Select a person to inspect their details. Add parents, children, siblings or spouses and connect them to an existing member. Photos and family data are saved in this browser. Export a backup before changing devices.</p><div class="muted" style="margin-top:auto">Private by default · Stored on this device</div></aside><button id="sideArrow" type="button" aria-label="Hide sidebar" title="Hide sidebar">‹</button><main class="main"><header class="top"><button id="toggle">☰</button><h1 id="heading">Family overview</h1><span class="grow"></span><button id="theme">☾ Dark</button></header><section class="content"><div class="card"><div class="charthead"><b id="charttitle">Family tree</b><span class="grow"></span><button id="minus">−</button><button id="plus">＋</button><button id="reset">Reset</button></div><div class="chartwrap" id="wrap"><svg id="chart" viewBox="0 0 900 700" aria-label="Interactive family lineage chart"></svg></div></div><aside class="card profile" id="profile"><p class="muted">Add your first family member to begin.</p></aside></section></main></div>
 <div class="modalbg" id="modalbg"><form class="modal" id="form"><h2 id="modtitle">Add family member</h2><input type="hidden" id="mid"><div class="field"><label>FULL NAME / पूरा नाम *</label><input id="name" required maxlength="80"></div><div class="field"><label>RELATION TO CONNECTED PERSON / जुड़े हुए सदस्य से रिश्ता</label><select id="relation"><option value="self">Self / स्वयं</option><option value="parent">Parent / माता-पिता</option><option value="child">Child / बेटा-बेटी</option><option value="spouse">Spouse / जीवनसाथी</option><option value="sibling">Sibling / भाई-बहन</option><option value="grandparent">Grandparent / दादा-दादी, नाना-नानी</option><option value="other">Other relative / अन्य रिश्तेदार</option></select></div><div class="field"><label>CONNECT TO / किससे जोड़ें</label><select id="connect"></select></div><div class="field"><label>RELATIONSHIP IN ENGLISH / रिश्ता (अंग्रेज़ी)</label><input id="enrel" placeholder="Father, sister's husband, etc."></div><div class="field"><label>RELATIONSHIP IN HINDI / रिश्ता (हिन्दी)</label><input id="hirel" placeholder="पिता, जीजाजी, फूफाजी आदि"></div><div class="field"><label>GENDER / लिंग</label><select id="gender"><option value="">Not specified / नहीं बताया</option><option>Male / पुरुष</option><option>Female / महिला</option><option>Other / अन्य</option></select></div><div class="field"><label>DATE OF BIRTH / जन्म तारीख</label><input type="date" id="dob"></div><div class="field"><label>PHONE / EMAIL / फ़ोन / ईमेल</label><input id="contact"></div><div class="field"><label>OCCUPATION / WORK / पेशा या काम</label><input id="occupation" placeholder="e.g. Teacher / शिक्षक"><div class="field"><label>LOCATION / पता या शहर</label><input id="location" placeholder="e.g. Bhopal / भोपाल"></div></div><div class="field"><label>ABOUT / परिचय</label><textarea id="about"></textarea></div><div class="field"><label>PHOTO / फ़ोटो (1.5 MB से कम)</label><input type="file" id="photo" accept="image/*"></div><div class="actions" style="justify-content:flex-end"><button type="button" id="cancel">Cancel / रद्द करें</button><button class="primary" type="submit">Save member / सेव करें</button></div></form></div><div class="toast" id="toast"></div>
 <script>
 (function(){'use strict';var $=function(id){return document.getElementById(id)},members=[],focus=null,selected=null,lang='en',layout='tree',scale=1,pan={x:0,y:0},photoData='';
@@ -51,65 +62,70 @@ var labels={en:{self:'Starting person',parent:'Parent',child:'Child',spouse:'Spo
 function id(){return 'm'+Date.now().toString(36)+Math.random().toString(36).slice(2,7)}function get(i){return members.find(function(m){return m.id===i})}function save(){localStorage.setItem('family-lineage-v1',JSON.stringify({members:members,focus:focus,dark:document.body.classList.contains('dark')}))}
 function safe(s){return String(s||'').replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}function rel(m){return (lang==='hi'?m.hirel:m.enrel)||labels[lang][m.relation]||labels[lang].other}
 function selectOptions(){var o=members.map(function(m){return '<option value="'+m.id+'">'+safe(m.name)+'</option>'}).join('');$('focus').innerHTML=o;$('connect').innerHTML=o;$('focus').value=focus||'';$('connect').value=focus||''}
-function render(){selectOptions();$('layout').value=layout;$('heading').textContent=(get(focus)||{}).name||'Family overview';$('charttitle').textContent=$('heading').textContent+' · '+(layout==='radial'?'Radial lineage':'Family tree');draw();profile(get(selected)||get(focus));save()}
+function render(){selectOptions();$('heading').textContent=(get(focus)||{}).name||'Family overview';$('charttitle').textContent=$('heading').textContent+' · Family tree';draw();profile(get(selected)||get(focus));save()}
 function profile(m){if(!m){$('profile').innerHTML='<p class="muted">Select a family member.</p>';return}var pic=m.photo?'<img class="avatar" src="'+m.photo+'" alt="">':'<div class="avatar" style="display:grid;place-items:center;font-size:24px">'+safe(m.name.charAt(0).toUpperCase())+'</div>';$('profile').innerHTML='<div class="personhead">'+pic+'<div><h2>'+safe(m.name)+'</h2><div class="muted">'+safe(rel(m))+'</div><div class="muted">'+safe(m.dob||'')+'</div></div></div><div class="detail"><b>CONTACT</b>'+safe(m.contact||'Not added')+'</div><div class="detail"><b>OCCUPATION / LOCATION</b>'+safe(m.extra||'Not added')+'</div><div class="detail"><b>ABOUT</b>'+safe(m.about||'No notes added')+'</div><div class="actions"><button class="primary" id="pedit">Edit</button><button id="pfocus">View this person</button><button id="pdelete">Delete</button></div>';$('pedit').onclick=function(){openForm(m)};$('pfocus').onclick=function(){focus=m.id;selected=m.id;render()};$('pdelete').onclick=function(){remove(m.id)}}
 function draw(){
-var svg=$('chart'),cx=450,cy=350;svg.innerHTML='';
+var svg=$('chart'),W=1200,H=820;svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.innerHTML='';
 var root=get(focus)||members[0];if(!root)return;
 var ns='http://www.w3.org/2000/svg';
 var el=function(t,a){var e=document.createElementNS(ns,t);Object.keys(a||{}).forEach(function(k){e.setAttribute(k,a[k])});return e};
 var dist=new Map([[root.id,0]]),queue=[root.id],edges=[];
-function isSameGenerationLink(a,b){return (a.connectedTo===b.id&&(a.relation==='spouse'||a.relation==='sibling'))||(b.connectedTo===a.id&&(b.relation==='spouse'||b.relation==='sibling'))}
-function isSpouseLink(a,b){return (a.connectedTo===b.id&&a.relation==='spouse')||(b.connectedTo===a.id&&b.relation==='spouse')}
-function edgeWeight(a,b){return isSameGenerationLink(a,b)?0:1;}
+function relationshipEdge(a,b){
+ if(a.connectedTo===b.id)return {delta:a.relation==='parent'?-1:(a.relation==='child'?1:0),spouse:a.relation==='spouse'};
+ if(b.connectedTo===a.id)return {delta:b.relation==='parent'?1:(b.relation==='child'?-1:0),spouse:b.relation==='spouse'};
+ // Legacy imported data: keep spouse/sibling links on the same generation.
+ if(a.relation==='spouse'||b.relation==='spouse'||a.relation==='sibling'||b.relation==='sibling')return {delta:0,spouse:a.relation==='spouse'||b.relation==='spouse'};
+ return {delta:1,spouse:false};
+}
 while(queue.length){
  var current=queue.shift(),person=get(current),base=dist.get(current);
  (person.links||[]).forEach(function(k){
   var other=get(k);if(!other)return;
-  var nd=base+edgeWeight(person,other);
-  if(nd<=4&&(!dist.has(k)||nd<dist.get(k))){dist.set(k,nd);queue.push(k)}
-  if(current<k&&!edges.some(function(e){return (e[0]===current&&e[1]===k)||(e[0]===k&&e[1]===current)}))edges.push([current,k]);
+  var info=relationshipEdge(person,other),nd=base+info.delta;
+  if(Math.abs(nd)<=5&&(!dist.has(k)||nd<dist.get(k))){dist.set(k,nd);queue.push(k)}
+  if(current<k&&!edges.some(function(e){return (e.a===current&&e.b===k)||(e.a===k&&e.b===current)}))edges.push({a:current,b:k,spouse:info.spouse});
  });
 }
 var levels=new Map();
 dist.forEach(function(d,k){if(!levels.has(d))levels.set(d,[]);levels.get(d).push(k)});
-function spouseOf(k){var m=get(k);return (m.links||[]).find(function(id){var p=get(id);return p&&isSpouseLink(m,p)&&dist.has(id)&&dist.get(id)===dist.get(k)})}
-var ordered=new Map();
-Array.from(levels.keys()).sort(function(a,b){return a-b}).forEach(function(d){
- var source=levels.get(d),out=[],used=new Set();
- source.forEach(function(k){
-  if(used.has(k))return;out.push(k);used.add(k);
-  var partner=spouseOf(k);
-  if(partner&&!used.has(partner)){out.push(partner);used.add(partner)}
+function spouseOf(k){
+ var m=get(k);return (m.links||[]).find(function(id){
+  var p=get(id);return p&&relationshipEdge(m,p).spouse&&dist.has(id)&&dist.get(id)===dist.get(k)
  });
- ordered.set(d,out);
-});
-var pos=new Map();
-var maxDepth=Math.max.apply(null,Array.from(ordered.keys()).concat([0]));
-var rowGap=Math.min(165,480/Math.max(1,maxDepth));
-var firstY=cy-(maxDepth*rowGap)/2;
-ordered.forEach(function(ids,d){
- var y=layout==='tree'?firstY+d*rowGap:cy;
- ids.forEach(function(k,j){
-  var x=layout==='tree'?(ids.length===1?cx:110+j*(680/Math.max(1,ids.length-1))):cx;
-  if(layout==='radial'&&d>0){var angle=-Math.PI/2+2*Math.PI*j/ids.length,r=125+d*112;x=cx+Math.cos(angle)*r;y=cy+Math.sin(angle)*r}
-  pos.set(k,{x:x,y:y});
+}
+var rows=Array.from(levels.keys()).sort(function(a,b){return a-b});
+var positions=new Map(),minY=100,maxY=H-95,rowGap=Math.min(165,(maxY-minY)/Math.max(1,rows.length-1));
+rows.forEach(function(level,index){
+ var ids=levels.get(level),ordered=[],used=new Set();
+ ids.forEach(function(k){
+  if(used.has(k))return;ordered.push(k);used.add(k);
+  var partner=spouseOf(k);if(partner&&!used.has(partner)){ordered.push(partner);used.add(partner)}
  });
+ var gap=170, total=(ordered.length-1)*gap, startX=(W-total)/2;
+ ordered.forEach(function(k,j){positions.set(k,{x:startX+j*gap,y:minY+index*rowGap})});
 });
-var g=el('g',{transform:'translate('+pan.x+' '+pan.y+') translate('+cx+' '+cy+') scale('+scale+') translate(-'+cx+' -'+cy+')'});svg.appendChild(g);
-edges.forEach(function(pair){
- var a=pos.get(pair[0]),b=pos.get(pair[1]);if(!a||!b)return;
- var ma=get(pair[0]),mb=get(pair[1]),spouse=isSpouseLink(ma,mb);
- g.appendChild(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:spouse?'var(--accent)':'var(--line)','stroke-width':spouse?3:2,'stroke-dasharray':spouse?'6 4':'none'}));
+var g=el('g',{transform:'translate('+pan.x+' '+pan.y+') translate('+W/2+' '+H/2+') scale('+scale+') translate(-'+W/2+' -'+H/2+')'});svg.appendChild(g);
+// Parent-child branches are drawn as soft curved tree limbs; spouse links are short gold connectors.
+edges.forEach(function(edge){
+ var a=positions.get(edge.a),b=positions.get(edge.b);if(!a||!b)return;
+ if(edge.spouse){
+  g.appendChild(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:'#b68a42','stroke-width':3,'stroke-linecap':'round'}));
+  var hx=(a.x+b.x)/2,hy=(a.y+b.y)/2;
+  var heart=el('text',{x:hx,y:hy-10,'text-anchor':'middle',fill:'#a65c62','font-size':18});heart.textContent='♥';g.appendChild(heart);
+ }else{
+  var mid=(a.y+b.y)/2;
+  g.appendChild(el('path',{d:'M '+a.x+' '+a.y+' C '+a.x+' '+mid+', '+b.x+' '+mid+', '+b.x+' '+b.y,fill:'none',stroke:'#b68a42','stroke-width':2.5,'stroke-linecap':'round'}));
+ }
 });
-pos.forEach(function(p,k){
- var m=get(k),n=el('g',{class:'node'+(k===selected?' sel':''),transform:'translate('+p.x+' '+p.y+')'});
- n.appendChild(el('circle',{r:k===root.id?43:36}));
- if(m.photo){var im=el('image',{href:m.photo,x:-31,y:-31,width:62,height:62});n.appendChild(im)}
- else{var t=el('text',{y:6});t.textContent=m.name.charAt(0).toUpperCase();n.appendChild(t)}
- var name=el('text',{y:56});name.textContent=m.name.length>17?m.name.slice(0,15)+'…':m.name;n.appendChild(name);
- var sub=el('text',{class:'sub',y:70});sub.textContent=rel(m);n.appendChild(sub);
- n.onclick=function(){selected=k;profile(m);draw()};g.appendChild(n);
+positions.forEach(function(p,k){
+ var m=get(k),group=el('g',{class:'node family-node'+(k===selected?' sel':''),transform:'translate('+p.x+' '+p.y+')'});
+ group.appendChild(el('rect',{x:-69,y:-48,width:138,height:112,rx:13,fill:'var(--family-card)','stroke':k===selected?'#1a9b91':'var(--family-border)','stroke-width':k===selected?3:1.6}));
+ group.appendChild(el('circle',{cx:0,cy:-17,r:25,fill:'var(--family-photo-bg)',stroke:'#b68a42','stroke-width':2}));
+ if(m.photo){var im=el('image',{href:m.photo,x:-22,y:-39,width:44,height:44,'clip-path':'inset(0 round 22px)'});group.appendChild(im)}
+ else{var initial=el('text',{x:0,y:-11,'text-anchor':'middle',fill:'var(--family-ink)','font-size':20,'font-weight':700});initial.textContent=m.name.charAt(0).toUpperCase();group.appendChild(initial)}
+ var name=el('text',{x:0,y:25,'text-anchor':'middle',fill:'var(--family-ink)','font-size':12,'font-weight':700});name.textContent=m.name.length>19?m.name.slice(0,17)+'…':m.name;group.appendChild(name);
+ var role=el('text',{x:0,y:42,'text-anchor':'middle',fill:'var(--family-muted)','font-size':10});role.textContent=rel(m);group.appendChild(role);
+ group.onclick=function(){selected=k;profile(m);draw()};g.appendChild(group);
 });
 }
 function openForm(m){$('modtitle').textContent=m?'Edit family member':'Add family member';$('mid').value=m?m.id:'';$('name').value=m?m.name:'';$('relation').value=m?m.relation:'child';$('enrel').value=m?m.enrel||'':'';$('hirel').value=m?m.hirel||'':'';$('gender').value=m?m.gender||'':'';$('dob').value=m?m.dob||'':'';$('contact').value=m?m.contact||'':'';$('occupation').value=m?m.occupation||m.extra||'':'';$('location').value=m?m.location||'':'';$('about').value=m?m.about||'':'';$('connect').value=focus||members[0].id;$('photo').value='';photoData=m?m.photo||'':'';$('modalbg').classList.add('open')}
@@ -117,7 +133,7 @@ function close(){ $('modalbg').classList.remove('open');photoData=''}function re
 $('form').onsubmit=function(e){e.preventDefault();var k=$('mid').value||id(),old=get(k),connect=$('connect').value,m={id:k,name:$('name').value.trim(),relation:$('relation').value,enrel:$('enrel').value.trim(),hirel:$('hirel').value.trim(),gender:$('gender').value,dob:$('dob').value,contact:$('contact').value.trim(),occupation:$('occupation').value.trim(),location:$('location').value.trim(),about:$('about').value.trim(),photo:photoData,links:old?old.links||[]:[]};if(!m.name)return;if(old)members[members.indexOf(old)]=m;else{members.push(m);var p=get(connect);if(p&&p.id!==k){p.links=Array.from(new Set((p.links||[]).concat(k)));m.links.push(p.id)}}selected=k;if(!focus)focus=k;close();render();notify('Family member saved')};
 $('photo').onchange=function(e){var f=e.target.files[0];if(!f)return;if(f.size>1.5*1024*1024){alert('Choose a photo under 1.5 MB.');e.target.value='';return}var r=new FileReader();r.onload=function(){photoData=r.result};r.readAsDataURL(f)};
 function notify(s){$('toast').textContent=s;$('toast').style.display='block';setTimeout(function(){$('toast').style.display='none'},2000)}
-$('add').onclick=function(){openForm(null)};$('edit').onclick=function(){if(get(selected))openForm(get(selected))};$('cancel').onclick=close;$('modalbg').onclick=function(e){if(e.target===$('modalbg'))close()};$('focus').onchange=function(e){focus=e.target.value;selected=focus;render()};$('language').onchange=function(e){lang=e.target.value;render()};$('layout').onchange=function(e){layout=e.target.value;draw()};function toggleSidebar(){var hidden=$('side').classList.toggle('hide');document.body.classList.toggle('sidebar-hidden',hidden);$('sideArrow').textContent=hidden?'›':'‹';$('sideArrow').setAttribute('aria-label',hidden?'Show sidebar':'Hide sidebar');$('sideArrow').title=hidden?'Show sidebar':'Hide sidebar';$('sideClose').setAttribute('aria-label',hidden?'Open sidebar':'Close sidebar');$('sideClose').textContent=hidden?'›':'‹'}$('toggle').onclick=toggleSidebar;$('sideArrow').onclick=toggleSidebar;$('sideClose').onclick=toggleSidebar;$('theme').onclick=function(){document.body.classList.toggle('dark');$('theme').textContent=document.body.classList.contains('dark')?'☀ Light':'☾ Dark';save()};$('plus').onclick=function(){scale=Math.min(2.2,scale+.15);draw()};$('minus').onclick=function(){scale=Math.max(.55,scale-.15);draw()};$('reset').onclick=function(){scale=1;pan={x:0,y:0};draw()};
+$('add').onclick=function(){openForm(null)};$('edit').onclick=function(){if(get(selected))openForm(get(selected))};$('cancel').onclick=close;$('modalbg').onclick=function(e){if(e.target===$('modalbg'))close()};$('focus').onchange=function(e){focus=e.target.value;selected=focus;render()};$('language').onchange=function(e){lang=e.target.value;render()};function toggleSidebar(){var hidden=$('side').classList.toggle('hide');document.body.classList.toggle('sidebar-hidden',hidden);$('sideArrow').textContent=hidden?'›':'‹';$('sideArrow').setAttribute('aria-label',hidden?'Show sidebar':'Hide sidebar');$('sideArrow').title=hidden?'Show sidebar':'Hide sidebar';$('sideClose').setAttribute('aria-label',hidden?'Open sidebar':'Close sidebar');$('sideClose').textContent=hidden?'›':'‹'}$('toggle').onclick=toggleSidebar;$('sideArrow').onclick=toggleSidebar;$('sideClose').onclick=toggleSidebar;$('theme').onclick=function(){document.body.classList.toggle('dark');$('theme').textContent=document.body.classList.contains('dark')?'☀ Light':'☾ Dark';save()};$('plus').onclick=function(){scale=Math.min(2.2,scale+.15);draw()};$('minus').onclick=function(){scale=Math.max(.55,scale-.15);draw()};$('reset').onclick=function(){scale=1;pan={x:0,y:0};draw()};
 $('export').onclick=function(){var a=document.createElement('a'),u=URL.createObjectURL(new Blob([JSON.stringify({members:members,focus:focus},null,2)],{type:'application/json'}));a.href=u;a.download='family-lineage.json';a.click();URL.revokeObjectURL(u)};$('import').onclick=function(){$('file').click()};$('file').onchange=function(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){try{var d=JSON.parse(r.result);if(!Array.isArray(d.members))throw Error();members=d.members;focus=d.focus||members[0].id;selected=focus;render();notify('Family data imported')}catch(_){alert('Invalid family JSON file')}};r.readAsText(f);e.target.value=''};
 var drag=null;$('wrap').onpointerdown=function(e){if(e.target.closest('.node'))return;drag={x:e.clientX-pan.x,y:e.clientY-pan.y};$('wrap').setPointerCapture(e.pointerId)};$('wrap').onpointermove=function(e){if(drag){pan={x:e.clientX-drag.x,y:e.clientY-drag.y};draw()}};$('wrap').onpointerup=function(){drag=null};
 try{var d=JSON.parse(localStorage.getItem('family-lineage-v1')||'null');if(d&&Array.isArray(d.members)){members=d.members;focus=d.focus||members[0].id;if(d.dark)document.body.classList.add('dark')}}catch(_){}members.forEach(function(m){if(!m.connectedTo&&m.relation==='spouse'&&m.links&&m.links.length)m.connectedTo=m.links[0]});if(!members.length){var m={id:id(),name:'Your name',relation:'self',enrel:'Starting person',hirel:'मुख्य सदस्य',links:[]};members=[m];focus=m.id}selected=focus;if(window.matchMedia&&window.matchMedia('(max-width:650px)').matches){$('side').classList.add('hide');document.body.classList.add('sidebar-hidden');$('sideArrow').textContent='›';$('sideArrow').setAttribute('aria-label','Show sidebar');$('sideArrow').title='Show sidebar';$('sideClose').textContent='›';$('sideClose').setAttribute('aria-label','Open sidebar')}$('theme').textContent=document.body.classList.contains('dark')?'☀ Light':'☾ Dark';render();
