@@ -30,6 +30,23 @@ const $=i=>document.getElementById(i),F=$('form').elements,KEY='family-lineage-v
 const REL={self:['Starting person','मुख्य सदस्य',0],parent:['Parent','माता / पिता',-1],child:['Child','बेटा / बेटी',1],spouse:['Spouse','जीवनसाथी',0],sibling:['Sibling','भाई / बहन',0],grandparent:['Grandparent','दादा-दादी / नाना-नानी',-2],other:['Relative','रिश्तेदार',0]};
 let list=[],focus,sel,editing,photo='',lang='en',zoom=1,spacing=210,nodeScale=1,simulation=null,zoomBehavior=null,graphLayer=null;
 const get=i=>list.find(m=>m.id===i),rel=m=>(lang==='hi'?m.hirel:m.enrel)||(REL[m.relation]||REL.other)[lang==='hi'?1:0];
+function inverseRelation(m){
+ const r=m.relation,gender=(get(m.connectedToIds&&m.connectedToIds[0]||m.connectedTo)||{}).gender||'';
+ const female=/^Female/i.test(gender),male=/^Male/i.test(gender);
+ const en={child:female?'Mother':'Father',parent:female?'Daughter':'Son',spouse:'Spouse',sibling:'Sibling',grandparent:'Grandchild',self:'Self',other:'Relative'};
+ const hi={child:female?'माता':'पिता',parent:female?'बेटी':'बेटा',spouse:'जीवनसाथी',sibling:'भाई / बहन',grandparent:'पोता / पोती',self:'स्वयं',other:'रिश्तेदार'};
+ return lang==='hi'?hi[r]||hi.other:en[r]||en.other;
+}
+function relationFromFocus(m){
+ if(m.id===focus)return lang==='hi'?'आप':'You';
+ if(connections(m).includes(focus))return rel(m);
+ const fm=get(focus);
+ if(fm&&connections(fm).includes(m.id)){
+  if(fm.relation==='child')return lang==='hi'?( /^Female/i.test(m.gender||'')?'माता':'पिता'):(/^Female/i.test(m.gender||'')?'Mother':'Father');
+  return inverseRelation(fm);
+ }
+ return rel(m);
+}
 const uid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 function load(d){const l=(d&&Array.isArray(d.members)?d.members:[]).filter(m=>m&&/^[\w-]+$/.test(m.id)&&m.name);if(!l.length)return false;
  l.forEach(m=>{if(!m.connectedToIds&&m.connectedTo)m.connectedToIds=[m.connectedTo];if(!m.connectedTo&&m.relation==='spouse'&&m.links){m.connectedTo=m.links[0];m.connectedToIds=[m.connectedTo]}});list=l;focus=l.some(m=>m.id===d.focus)?d.focus:l[0].id;sel=focus;return true}
@@ -53,7 +70,7 @@ function draw(){
  nodes.forEach(m=>connections(m.data).forEach(id=>{if(!nodes.some(n=>n.id===id))return;
   const r=m.data.relation;let source=m.id,target=id;
   if(r==='child'||r==='grandparent') {source=id;target=m.id}
-  links.push({id:m.id+'-'+id,source,target,relation:r,label:rel(m.data),spouse:r==='spouse',sibling:r==='sibling'});
+  links.push({id:m.id+'-'+id,source,target,relation:r,label:relationFromFocus(m.data),spouse:r==='spouse',sibling:r==='sibling'});
  }));
  const layer=svg.append('g').attr('class','graph-layer');
  const linkG=layer.append('g').attr('class','links');
@@ -61,7 +78,7 @@ function draw(){
  const link=linkG.selectAll('g').data(links,d=>d.id).join('g').attr('class','edge');
  link.append('path').attr('fill','none').attr('stroke',d=>d.spouse?'var(--gold)':'var(--bark)').attr('stroke-width',d=>d.spouse?3:2.5).attr('stroke-dasharray',d=>d.sibling?'6 5':null);
  link.append('rect').attr('rx',10).attr('height',21).attr('fill','var(--card)').attr('stroke','var(--line)');
- link.append('text').attr('text-anchor','middle').attr('font-size',11).attr('fill','var(--sub)').text(d=>d.spouse?'spouse':d.sibling?'sibling':d.label);
+ link.append('text').attr('text-anchor','middle').attr('font-size',11).attr('fill','var(--sub)').text(d=>d.spouse?(lang==='hi'?'जीवनसाथी':'Spouse'):d.sibling?(lang==='hi'?'भाई / बहन':'Sibling'):d.label);
  const cardW=152*nodeScale,cardH=176*nodeScale;
  const node=nodeG.selectAll('g').data(nodes,d=>d.id).join('g').attr('class',d=>'node'+(d.id===sel?' sel':'')).style('cursor','grab');
  node.append('rect').attr('class','box').attr('x',-cardW/2).attr('y',-cardH/2).attr('width',cardW).attr('height',cardH).attr('rx',18*nodeScale);
@@ -113,7 +130,7 @@ $('form').onsubmit=e=>{e.preventDefault();const m=editing||{id:uid()};
  ['name','relation','enrel','hirel','gender','dob','contact','occupation','location','about'].forEach(k=>m[k]=F[k].value.trim());m.connectedToIds=Array.from(F.connectedTo.selectedOptions).map(o=>o.value).filter(Boolean);m.connectedTo=m.connectedToIds[0]||'';
  m.photo=photo;if(m.relation==='self'){m.connectedTo='';m.connectedToIds=[];}if(!m.name)return;if(!editing)list.push(m);sel=m.id;$('dlg').close();render()};
 $('photo').onchange=e=>{const f=e.target.files[0];if(!f)return;if(f.size>1572864){e.target.value='';return alert('Choose a photo under 1.5 MB.')}const r=new FileReader();r.onload=()=>photo=r.result;r.readAsDataURL(f)};
-$('add').onclick=()=>open();$('cancel').onclick=()=>$('dlg').close();$('focus').onchange=e=>{focus=sel=e.target.value;render()};
+$('add').onclick=()=>open();$('cancel').onclick=()=>$('dlg').close();$('focus').onchange=e=>{focus=sel=e.target.value;window.familyNodePositions={};render()};
 $('lang').onclick=()=>{lang=lang==='en'?'hi':'en';$('lang').textContent=lang==='en'?'हिन्दी':'English';render()};
 $('theme').onclick=()=>{document.body.classList.toggle('dark');save()};
 $('plus').onclick=()=>window.familyZoomIn&&window.familyZoomIn();$('minus').onclick=()=>window.familyZoomOut&&window.familyZoomOut();$('spreadMore').onclick=()=>{spacing=Math.min(420,spacing+30);draw()};$('spreadLess').onclick=()=>{spacing=Math.max(110,spacing-30);draw()};$('nodeMore').onclick=()=>{nodeScale=Math.min(1.5,nodeScale+.1);draw()};$('nodeLess').onclick=()=>{nodeScale=Math.max(.65,nodeScale-.1);draw()};
