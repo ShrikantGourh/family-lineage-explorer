@@ -35,6 +35,22 @@ label{color:#70583a}
 @keyframes mapTrail{to{stroke-dashoffset:-240}}
 @media(max-width:600px){header h1{font-size:18px}#wrap{height:68dvh;min-height:390px}}
 
+
+/* Vintage expanding family-tree presentation */
+:root{--bg:#c9ad7d;--card:#f2e3bd;--ink:#382719;--sub:#765735;--line:#a88753;--leaf:#465b36;--bark:#694324;--gold:#b47b2d}
+body{font-family:Georgia,'Times New Roman',serif;background-color:#b99a68;background-image:radial-gradient(ellipse at 50% 30%,rgba(255,239,194,.7),transparent 58%),repeating-linear-gradient(0deg,rgba(73,42,16,.035) 0 1px,transparent 1px 4px)}
+body.dark{--bg:#211b15;--card:#30251a;--ink:#f3e4c2;--sub:#c6a779;--line:#755735;--leaf:#b0a071;--bark:#c49a5d;--gold:#e5b85f}
+header{margin:8px 10px 4px;border:3px double var(--bark);background:linear-gradient(90deg,rgba(76,42,17,.12),rgba(255,237,193,.45),rgba(76,42,17,.12));box-shadow:inset 0 0 18px rgba(91,53,20,.14)}
+header h1{font-variant:small-caps;letter-spacing:2px;font-size:clamp(20px,3vw,30px);text-shadow:1px 1px #fff0c8}
+.bar{gap:7px}button,select,input,textarea{font-family:Georgia,'Times New Roman',serif;background:linear-gradient(#f8edcf,#e5d1a7);border:1px solid #927044;border-radius:4px;color:#392817;box-shadow:inset 0 0 0 1px rgba(255,255,255,.35),0 2px 4px rgba(50,30,10,.12)}
+button.main{background:linear-gradient(#63764a,#3e5434);color:#fff0c9;border-color:#384b2c}
+#wrap{margin:0 9px;border:5px double #79552d;border-radius:8px;background:radial-gradient(ellipse at center,rgba(255,247,220,.5),rgba(143,102,51,.13)),repeating-linear-gradient(12deg,rgba(88,52,20,.025) 0 1px,transparent 1px 5px);box-shadow:inset 0 0 35px rgba(79,46,17,.18),0 5px 18px rgba(54,34,13,.2)}
+.node .box{fill:#f3e5c1;stroke:#987344;stroke-width:2;filter:drop-shadow(2px 4px 3px rgba(48,29,11,.25))}.node.sel .box{stroke:#b17a28;stroke-width:4}
+.node text{fill:#392819!important;paint-order:stroke;stroke:#f3e5c1;stroke-width:1.5px}.edge path{stroke:#76502b!important;stroke-width:2.5!important;stroke-dasharray:7 5;animation:oldInkFlow 22s linear infinite}.edge rect{fill:#ead9ad;stroke:#a98754}.edge text{fill:#53391f;font-style:italic}
+#info{background:linear-gradient(135deg,#f5e8c8,#e9d5aa);border:3px double #9b7849;border-radius:5px;box-shadow:0 4px 12px rgba(55,34,12,.16)}#info h2{font-variant:small-caps;letter-spacing:1px}
+dialog{background:#f1e2bd;color:#392819;border:3px double #8f6b3e;border-radius:5px;box-shadow:0 15px 50px #21170d66}label{color:#71522f}
+@keyframes oldInkFlow{to{stroke-dashoffset:-240}}
+@media(max-width:600px){#wrap{margin:0 4px;height:68dvh;min-height:390px}header{margin:4px}header h1{letter-spacing:1px}}
 </style></head><body>
 <header><h1 id="head"></h1><button id="lang">हिन्दी</button><button id="theme">Theme</button></header>
 <div class="bar"><select id="focus" aria-label="View from"></select><button class="main" id="add">Add member</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="spreadLess" aria-label="Reduce node spacing">Tighter</button><button id="spreadMore" aria-label="Increase node spacing">Spread</button><button id="nodeLess" aria-label="Smaller nodes">Node −</button><button id="nodeMore" aria-label="Larger nodes">Node +</button><button id="exp">Export</button><button id="imp">Import</button><input type="file" id="file" accept=".json" hidden></div>
@@ -98,6 +114,11 @@ function draw(){
   links.push({id:m.id+'-'+id,source,target,relation:r,label:relationFromFocus(m.data),spouse:r==='spouse',sibling:r==='sibling'});
  }));
  const layer=svg.append('g').attr('class','graph-layer');
+ const decor=layer.append('g').attr('class','tree-engraving').attr('opacity',.28).attr('pointer-events','none');
+ const trunkW=Math.min(150,W*.16),base=H-8,top=105;
+ decor.append('path').attr('d',`M${W/2} ${base} C${W/2-trunkW*.25} ${H*.72},${W/2+trunkW*.3} ${H*.48},${W/2} ${top} C${W/2-18} ${H*.4},${W/2+22} ${H*.65},${W/2} ${base}`).attr('fill','none').attr('stroke','#76502b').attr('stroke-width',trunkW).attr('stroke-linecap','round');
+ for(let side of [-1,1])for(let k=0;k<4;k++){let y=H*.24+k*H*.13,x=W/2+side*(W*.13+k*W*.055);decor.append('path').attr('d',`M${W/2} ${y+H*.24} Q${W/2+side*W*.12} ${y+H*.05} ${x} ${y}`).attr('fill','none').attr('stroke','#76502b').attr('stroke-width',Math.max(5,10-k));for(let j=0;j<7;j++){let lx=W/2+side*(W*.12+j*W*.018+k*W*.012),ly=y+Math.sin(j*1.7+k)*24;decor.append('ellipse').attr('cx',lx).attr('cy',ly).attr('rx',7).attr('ry',15).attr('transform',`rotate(${side*(25+j*8)} ${lx} ${ly})`).attr('fill','#657044').attr('stroke','#76502b').attr('stroke-width',1)}}
+ decor.append('path').attr('d',`M${W*.18} ${base-12} Q${W/2} ${base-55} ${W*.82} ${base-12}`).attr('fill','none').attr('stroke','#76502b').attr('stroke-width',10);
  const linkG=layer.append('g').attr('class','links');
  const nodeG=layer.append('g').attr('class','nodes');
  const link=linkG.selectAll('g').data(links,d=>d.id).join('g').attr('class','edge');
