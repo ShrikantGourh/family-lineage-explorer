@@ -51,6 +51,30 @@ button.main{background:linear-gradient(#63764a,#3e5434);color:#fff0c9;border-col
 dialog{background:#f1e2bd;color:#392819;border:3px double #8f6b3e;border-radius:5px;box-shadow:0 15px 50px #21170d66}label{color:#71522f}
 @keyframes oldInkFlow{to{stroke-dashoffset:-240}}
 @media(max-width:600px){#wrap{margin:0 4px;height:68dvh;min-height:390px}header{margin:4px}header h1{letter-spacing:1px}}
+
+/* Vintage expanding family atlas — visual layer */
+:root{--bg:#d8c39a;--card:#f1e2bd;--ink:#392818;--sub:#765a36;--line:#a98755;--leaf:#59452c;--bark:#694326;--gold:#bd8436}
+body{font-family:Georgia,"Times New Roman",serif;background-color:#d7c095;background-image:radial-gradient(ellipse at 50% 35%,rgba(255,244,210,.62),transparent 58%),repeating-linear-gradient(0deg,rgba(82,48,19,.035) 0 1px,transparent 1px 4px),linear-gradient(135deg,#d2b98b,#ead9b2 48%,#c9ae7b)}
+body.dark{--bg:#211912;--card:#302319;--ink:#f0dfbd;--sub:#c1a47a;--line:#725438;--leaf:#b69a6c;--bark:#c39a5f;--gold:#e0ad59;background:#211912}
+header{padding:14px 18px;border-bottom:3px double var(--bark);background:linear-gradient(90deg,rgba(74,42,19,.10),rgba(255,242,207,.38),rgba(74,42,19,.10))}
+header h1{font-variant:small-caps;letter-spacing:2px;font-size:clamp(20px,3vw,30px);color:var(--ink);text-shadow:0 1px #fff2d2}
+.bar{gap:7px;padding:10px 14px}
+button,select,input,textarea{font-family:Georgia,"Times New Roman",serif;border:1px solid #987347;border-radius:4px;background:linear-gradient(#fbf0d5,#e8d5aa);color:#3b2918;box-shadow:inset 0 1px rgba(255,255,255,.7),0 2px 4px rgba(55,35,14,.12)}
+button:hover{filter:brightness(1.06);transform:translateY(-1px)}
+button.main{background:linear-gradient(#6b5230,#47331e);color:#fff0cf;border-color:#9b7746}
+#wrap{margin:0 10px 10px;height:68dvh;min-height:440px;border:7px double #86633a;border-radius:8px;background-color:#e7d5ad;background-image:radial-gradient(rgba(102,70,33,.15) .7px,transparent .9px),radial-gradient(ellipse at center,rgba(255,249,224,.72),rgba(194,160,103,.25));background-size:12px 12px,100% 100%;box-shadow:inset 0 0 70px rgba(80,48,19,.20),0 5px 18px rgba(53,34,14,.18)}
+.node .box{fill:#f3e5c3;stroke:#977348;stroke-width:2;filter:drop-shadow(2px 4px 3px rgba(65,40,17,.24))}
+.node.sel .box{stroke:#b77b2e;stroke-width:3.5}
+.node text{fill:#3d2a18;paint-order:stroke;stroke:rgba(243,229,195,.75);stroke-width:1px}
+.edge path{stroke:#8a5c2e!important;stroke-width:2.6!important;stroke-dasharray:0!important;filter:drop-shadow(0 0 2px rgba(177,119,43,.35))}
+.edge rect{fill:#efe0bc;stroke:#a27b48;stroke-width:1}
+.edge text{fill:#593b20;font-style:italic;font-weight:600}
+#info{margin:12px;background:linear-gradient(135deg,rgba(248,237,209,.96),rgba(226,207,165,.96));border:3px double #9a7545;border-radius:5px;box-shadow:0 5px 15px rgba(60,39,16,.15);color:#3d2a18}
+#info h2{font-variant:small-caps;letter-spacing:1px;color:#65421f}
+dialog{background:#f1e2bd;color:#392818;border:3px double #987347;border-radius:6px;box-shadow:0 16px 55px rgba(32,20,9,.45)}
+label{color:#71512d}
+@media(max-width:600px){header{padding:10px}#wrap{margin:0 5px;height:67dvh;min-height:390px;border-width:4px}.bar{padding:7px;gap:5px}button,select{font-size:14px;padding:7px 9px}}
+
 </style></head><body>
 <header><h1 id="head"></h1><button id="lang">हिन्दी</button><button id="theme">Theme</button></header>
 <div class="bar"><select id="focus" aria-label="View from"></select><button class="main" id="add">Add member</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button><button id="spreadLess" aria-label="Reduce node spacing">Tighter</button><button id="spreadMore" aria-label="Increase node spacing">Spread</button><button id="nodeLess" aria-label="Smaller nodes">Node −</button><button id="nodeMore" aria-label="Larger nodes">Node +</button><button id="exp">Export</button><button id="imp">Import</button><input type="file" id="file" accept=".json" hidden></div>
