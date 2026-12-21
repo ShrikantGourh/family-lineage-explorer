@@ -59,11 +59,9 @@ var root=get(focus)||members[0];if(!root)return;
 var ns='http://www.w3.org/2000/svg';
 var el=function(t,a){var e=document.createElementNS(ns,t);Object.keys(a||{}).forEach(function(k){e.setAttribute(k,a[k])});return e};
 var dist=new Map([[root.id,0]]),queue=[root.id],edges=[];
-function edgeWeight(a,b){
- if(a.relation==='spouse'||b.relation==='spouse')return 0;
- if(a.relation==='sibling'||b.relation==='sibling')return 0;
- return 1;
-}
+function isSameGenerationLink(a,b){return (a.connectedTo===b.id&&(a.relation==='spouse'||a.relation==='sibling'))||(b.connectedTo===a.id&&(b.relation==='spouse'||b.relation==='sibling'))}
+function isSpouseLink(a,b){return (a.connectedTo===b.id&&a.relation==='spouse')||(b.connectedTo===a.id&&b.relation==='spouse')}
+function edgeWeight(a,b){return isSameGenerationLink(a,b)?0:1;}
 while(queue.length){
  var current=queue.shift(),person=get(current),base=dist.get(current);
  (person.links||[]).forEach(function(k){
@@ -75,7 +73,7 @@ while(queue.length){
 }
 var levels=new Map();
 dist.forEach(function(d,k){if(!levels.has(d))levels.set(d,[]);levels.get(d).push(k)});
-function spouseOf(k){var m=get(k);return (m.links||[]).find(function(id){var p=get(id);return p&&(m.relation==='spouse'||p.relation==='spouse')&&dist.has(id)&&dist.get(id)===dist.get(k)})}
+function spouseOf(k){var m=get(k);return (m.links||[]).find(function(id){var p=get(id);return p&&isSpouseLink(m,p)&&dist.has(id)&&dist.get(id)===dist.get(k)})}
 var ordered=new Map();
 Array.from(levels.keys()).sort(function(a,b){return a-b}).forEach(function(d){
  var source=levels.get(d),out=[],used=new Set();
@@ -98,7 +96,7 @@ ordered.forEach(function(ids,d){
 var g=el('g',{transform:'translate('+pan.x+' '+pan.y+') translate('+cx+' '+cy+') scale('+scale+') translate(-'+cx+' -'+cy+')'});svg.appendChild(g);
 edges.forEach(function(pair){
  var a=pos.get(pair[0]),b=pos.get(pair[1]);if(!a||!b)return;
- var ma=get(pair[0]),mb=get(pair[1]),spouse=ma.relation==='spouse'||mb.relation==='spouse';
+ var ma=get(pair[0]),mb=get(pair[1]),spouse=isSpouseLink(ma,mb);
  g.appendChild(el('line',{x1:a.x,y1:a.y,x2:b.x,y2:b.y,stroke:spouse?'var(--accent)':'var(--line)','stroke-width':spouse?3:2,'stroke-dasharray':spouse?'6 4':'none'}));
 });
 pos.forEach(function(p,k){
